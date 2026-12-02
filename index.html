@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gym Dashboard</title>
+<style>
+  :root {
+    --bg: #c96b71;
+    --card: #ffffff;
+    --field: #fff6f6;
+    --text: #2e2326;
+    --muted: #7d6a6e;
+    --accent: #5f9f72;
+    --accent-soft: rgba(95,159,114,0.18);
+    --danger: #c4575f;
+    --border: #f0d2d4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2744%27%20height%3D%2732%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-opacity%3D%27.22%27%20stroke-width%3D%271.6%27%3E%3Cpath%20d%3D%27M0%2016%20A22%2016%200%200%201%2044%2016%27/%3E%3Cpath%20d%3D%27M-22%2032%20A22%2016%200%200%201%2022%2032%27/%3E%3Cpath%20d%3D%27M22%2032%20A22%2016%200%200%201%2066%2032%27/%3E%3C/g%3E%3C/svg%3E");
+    color: var(--text);
+    line-height: 1.4;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 24px 16px 48px; }
+  .hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; }
+  h1 { margin: 0 0 4px; font-size: 2rem; color: #fff; letter-spacing: 0.5px; text-shadow: 0 2px 0 rgba(120,30,40,0.25); }
+  .sub { color: #fff; opacity: 0.9; margin: 0; }
+  .dragon { width: 230px; max-width: 100%; height: auto; filter: drop-shadow(0 2px 0 rgba(120,30,40,0.25)); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 6px 18px rgba(110,30,40,0.22);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+  form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+  input, select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #e6bcc0;
+    background: var(--field);
+    color: var(--text);
+    font-size: 1rem;
+  }
+  button {
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.08); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .stat .num { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+  .stat.best .num { color: var(--danger); }
+  h1 span { color: #ffe3e3; }
+  .card h2 { border-left: 3px solid var(--danger); padding-left: 10px; }
+  .stat.up .num { color: var(--accent); }
+  .stat.down .num { color: var(--danger); }
+  .stat .lbl { font-size: 0.78rem; color: var(--muted); }
+  .chart-box { position: relative; height: 280px; }
+  .gauge-wrap { position: relative; height: 170px; max-width: 340px; margin: 4px auto 0; }
+  .gauge-label { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-weight: 700; font-size: 1.5rem; }
+  .goal-note { text-align: center; color: var(--muted); font-size: 0.92rem; margin-top: 10px; }
+  .goal-row { display: flex; gap: 10px; margin-bottom: 8px; }
+  .goal-row input { max-width: 220px; }
+  .sub-h { margin: 18px 0 8px; font-size: 0.92rem; color: var(--muted); font-weight: 600; }
+  .sub-h:first-of-type { margin-top: 0; }
+  .demo-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .heat { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+  .heat i { display: block; aspect-ratio: 1; border-radius: 3px; background: #f6e4e5; }
+  .heat i.l1 { background: #c3e2cb; }
+  .heat i.l2 { background: #8cc49c; }
+  .heat i.l3 { background: #5f9f72; }
+  .heat i.future { opacity: 0.35; }
+  .heat-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 8px; font-size: 0.78rem; color: var(--muted); }
+  .heat-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; background: #f6e4e5; }
+  .acct-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .acct-row > div { flex: 1 1 180px; }
+  .acct-msg { min-height: 1.2em; margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+  .ghost { background: var(--field); color: var(--danger); border: 1px solid #e6bcc0; }
+  .game-top { display: flex; justify-content: space-between; max-width: 360px; margin: 0 auto 10px; color: var(--muted); font-size: 0.95rem; }
+  .game-top b { color: var(--text); }
+  .game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 360px; margin: 0 auto 14px; }
+  .hole { aspect-ratio: 1; padding: 0; font-size: 2.2rem; line-height: 1; background: var(--field); border: 1px solid #e6bcc0; border-radius: 14px; box-shadow: inset 0 3px 6px rgba(110,30,40,0.12); touch-action: manipulation; }
+  .hole.on { background: #ffd3d6; animation: pop 0.14s ease-out; }
+  @keyframes pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+  .game-actions { text-align: center; }
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .row select { max-width: 200px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
+  .del { background: none; color: var(--danger); padding: 4px 8px; font-size: 0.85rem; font-weight: 500; }
+  .empty { color: var(--muted); text-align: center; padding: 28px 0; }
+  @media (max-width: 600px) {
+    form { grid-template-columns: 1fr 1fr; }
+    form .full { grid-column: 1 / -1; }
+    .stats { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Gym <span>Dashboard</span></h1>
+      <p class="sub">Log your weights and watch your progress.</p>
+    </div>
+    <svg class="dragon" viewBox="0 0 240 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dragon">
+      <path d="M8 80 C40 20 78 24 96 58 S150 94 176 54" fill="none" stroke="#ffd3d6" stroke-width="26" stroke-dasharray="3 18" stroke-dashoffset="6"/>
+      <path d="M8 80 C40 20 78 24 96 58 S150 94 176 54" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/>
+      <path d="M12 76 C42 26 76 30 94 60 S148 90 174 56" fill="none" stroke="#c96b71" stroke-width="2.5" stroke-dasharray="1 7" stroke-linecap="round" opacity=".6"/>
+      <path d="M8 80 L-2 70 L12 72 Z" fill="#fff"/>
+      <path d="M168 58 L182 36 L214 38 L230 50 L212 60 L194 68 Z" fill="#fff"/>
+      <path d="M184 38 L174 14 L198 34 Z" fill="#fff"/>
+      <path d="M200 36 L200 12 L212 34 Z" fill="#ffd3d6"/>
+      <path d="M226 52 Q238 54 238 70" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M222 56 Q232 64 230 78" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="201" cy="47" r="3.6" fill="#c4575f"/>
+      <circle cx="224" cy="50" r="1.6" fill="#c96b71"/>
+    </svg>
+  </div>
+
+  <div class="card" id="account-card" style="display:none;">
+    <h2>Your account</h2>
+    <div id="acct-out">
+      <div class="acct-row">
+        <div><label for="acct-email-in">Email</label><input id="acct-email-in" type="email" autocomplete="email" placeholder="you@example.com"></div>
+        <div><label for="acct-pass">Password</label><input id="acct-pass" type="password" autocomplete="current-password" placeholder="6+ characters"></div>
+      </div>
+      <div class="acct-row" style="margin-top:10px;">
+        <button type="button" id="acct-signin">Sign in</button>
+        <button type="button" id="acct-signup" class="ghost">Create account</button>
+      </div>
+      <div class="goal-note" style="text-align:left;margin-top:10px;">Sign in to keep your lifts on every device.</div>
+    </div>
+    <div id="acct-in" style="display:none;">
+      <div class="acct-row">
+        <div>Signed in as <b id="acct-email"></b></div>
+        <button type="button" id="acct-signout" class="ghost" style="flex:0 0 auto;">Sign out</button>
+      </div>
+    </div>
+    <div class="acct-msg" id="acct-msg"></div>
+  </div>
+
+  <div class="card" id="demo-card">
+    <h2>See an example</h2>
+    <div class="demo-row">
+      <button type="button" id="demo-1">1 month of progress</button>
+      <button type="button" id="demo-6">6 months of progress</button>
+      <button type="button" id="demo-off" class="ghost" style="display:none;">Back to my data</button>
+    </div>
+    <div class="goal-note" id="demo-note" style="text-align:left;margin-top:10px;">Loads sample lifts so you can see how the charts look. Your own data is not touched.</div>
+  </div>
+
+  <div class="card">
+    <h2>Log a lift</h2>
+    <form id="lift-form">
+      <div class="full">
+        <label for="exercise">Exercise</label>
+        <input id="exercise" list="exercise-list" placeholder="e.g. Bench press" required autocomplete="off">
+        <datalist id="exercise-list"></datalist>
+      </div>
+      <div>
+        <label for="weight">Weight (kg)</label>
+        <input id="weight" type="number" min="0" step="any" inputmode="decimal" placeholder="60" required>
+      </div>
+      <div>
+        <label for="date">Date</label>
+        <input id="date" type="date" required>
+      </div>
+      <div class="full" style="grid-column: auto;">
+        <button type="button" id="add-btn">Add</button>
+      </div>
+    </form>
+    <div id="msg" style="min-height:1.2em;margin-top:10px;font-size:0.9rem;color:var(--muted);"></div>
+  </div>
+
+  <div class="card">
+    <h2>Progress</h2>
+    <div class="row">
+      <select id="view-exercise" aria-label="Choose exercise"></select>
+      <select id="view-type" aria-label="Chart type" style="max-width:140px;">
+        <option value="bar">Bars</option>
+        <option value="bubble">Bubbles</option>
+      </select>
+      <select id="view-range" aria-label="Time range" style="max-width:150px;">
+        <option value="all">All time</option>
+        <option value="180">Last 6 months</option>
+        <option value="90">Last 3 months</option>
+        <option value="56">Last 8 weeks</option>
+      </select>
+      <select id="view-mode" aria-label="Bar type" style="max-width:190px;">
+        <option value="week">Best of each week</option>
+        <option value="session">Every session</option>
+      </select>
+    </div>
+    <div class="stats">
+      <div class="stat best"><div class="num" id="stat-best">-</div><div class="lbl">Personal best (kg)</div></div>
+      <div class="stat"><div class="num" id="stat-latest">-</div><div class="lbl">Latest (kg)</div></div>
+      <div class="stat"><div class="num" id="stat-count">0</div><div class="lbl">Entries</div></div>
+      <div class="stat" id="tile-last"><div class="num" id="stat-last">-</div><div class="lbl">vs last session</div></div>
+      <div class="stat" id="tile-first"><div class="num" id="stat-first">-</div><div class="lbl">Since first lift</div></div>
+    </div>
+    <div class="chart-box" style="height:340px;"><canvas id="chart"></canvas></div>
+    <div class="goal-note" id="chart-note" style="margin-top:8px;"></div>
+    <div class="empty" id="chart-empty">Add your first lift to see a chart.</div>
+  </div>
+
+  <div class="card">
+    <h2>Goal</h2>
+    <div class="goal-row">
+      <input id="goal-input" type="number" min="0" step="any" inputmode="decimal" placeholder="Goal weight (kg)">
+      <button type="button" id="goal-btn">Set goal</button>
+    </div>
+    <div class="gauge-wrap"><canvas id="gauge"></canvas><div class="gauge-label" id="gauge-label">-</div></div>
+    <div class="goal-note" id="goal-note">Log a lift to start.</div>
+  </div>
+
+  <div class="card">
+    <h2>All exercises</h2>
+    <div class="empty" id="ov-empty">Log a few lifts to see how your exercises compare.</div>
+    <div id="ov-body">
+      <h3 class="sub-h">Personal best by exercise</h3>
+      <div class="chart-box" id="pb-box"><canvas id="chart-pb"></canvas></div>
+      <h3 class="sub-h">Latest vs first lift (%)</h3>
+      <div class="chart-box" id="pct-box"><canvas id="chart-pct"></canvas></div>
+      <h3 class="sub-h">Progress since your first lift, all exercises</h3>
+      <div class="chart-box" style="height:300px;"><canvas id="chart-multi"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Training calendar</h2>
+    <div class="heat" id="heat"></div>
+    <div class="heat-legend">Less <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More</div>
+    <div class="goal-note" id="heat-note"></div>
+  </div>
+
+  <div class="card">
+    <h2>History</h2>
+    <div id="history"></div>
+  </div>
+
+  <div class="card" id="game-card">
+    <h2>Quick break</h2>
+    <div class="game-top"><span>Score <b id="g-score">0</b></span><span>Time <b id="g-time">20</b>s</span><span>Best <b id="g-best">0</b></span></div>
+    <div class="game-grid" id="g-grid"></div>
+    <div class="game-actions"><button type="button" id="g-start">Start</button></div>
+    <div class="goal-note" id="g-msg">Tap the dragon when it pops up. 20 seconds, no pressure, misses cost nothing.</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+  // ---------- Google Analytics ----------
+  // Replace the placeholder below with your own GA4 measurement ID (starts with G-).
+  // Until you do, analytics stays switched off.
+  const GA_ID = "G-XXXXXXXXXX";
+  if (GA_ID && GA_ID !== "G-XXXXXXXXXX") {
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag("js", new Date());
+    gtag("config", GA_ID);
+  }
+  function track(name, params) {
+    if (window.gtag) gtag("event", name, params || {});
+  }
+
+  // ---------- Cloud accounts (Firebase) ----------
+  // Paste your own Firebase web app config below (Firebase console > Project settings > Your apps).
+  // Until you do, the page runs in "this device only" mode.
+  const FIREBASE_CONFIG = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT",
+    appId: "YOUR_APP_ID"
+  };
+  const CLOUD_ON = FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY" && typeof firebase !== "undefined";
+  let user = null;
+  let db = null;
+  let auth = null;
+  let unsubscribe = null;
+
+  // ---------- Storage ----------
+  const KEY = "gym-dashboard-lifts";
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch (e) { return []; }
+  }
+  function cloudSave(fields) {
+    db.collection("users").doc(user.uid).set(fields, { merge: true })
+      .catch(() => say("Could not save to your account. Check your connection.", true));
+  }
+  function save(l) {
+    if (demo) return;
+    if (user) { cloudSave({ lifts: l }); return; }
+    try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {}
+  }
+  const GKEY = "gym-dashboard-goals";
+  function loadGoals() {
+    try { return JSON.parse(localStorage.getItem(GKEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveGoals(g) {
+    if (demo) return;
+    if (user) { cloudSave({ goals: g }); return; }
+    try { localStorage.setItem(GKEY, JSON.stringify(g)); } catch (e) {}
+  }
+  let lifts = load();
+  let goals = loadGoals();
+  let chart = null;
+  let gauge = null;
+  let demo = null;
+  let showAllHistory = false;
+
+  // ---------- Elements ----------
+  const form = document.getElementById("lift-form");
+  const exerciseInput = document.getElementById("exercise");
+  const weightInput = document.getElementById("weight");
+  const dateInput = document.getElementById("date");
+  const datalist = document.getElementById("exercise-list");
+  const viewSelect = document.getElementById("view-exercise");
+  const historyEl = document.getElementById("history");
+  const chartEmpty = document.getElementById("chart-empty");
+
+  dateInput.value = new Date().toISOString().slice(0, 10);
+
+  function exercises() {
+    return [...new Set(lifts.map(l => l.exercise))].sort();
+  }
+
+  function render() {
+    const names = exercises();
+
+    datalist.innerHTML = names.map(n => `<option value="${esc(n)}">`).join("");
+
+    const current = viewSelect.value;
+    viewSelect.innerHTML = names.length
+      ? names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("")
+      : `<option>No exercises yet</option>`;
+    if (names.includes(current)) viewSelect.value = current;
+
+    renderHistory();
+    renderChart();
+    renderOverview();
+    renderCalendar();
+  }
+
+  function setChange(which, from, to) {
+    const tile = document.getElementById("tile-" + which);
+    const num = document.getElementById("stat-" + which);
+    tile.classList.remove("up", "down");
+    if (from === null || to === null || from === 0) { num.textContent = "-"; return; }
+    const pct = Math.round(((to - from) / from) * 1000) / 10;
+    if (pct > 0) { num.textContent = "\u25B2 +" + pct + "%"; tile.classList.add("up"); }
+    else if (pct < 0) { num.textContent = "\u25BC " + pct + "%"; tile.classList.add("down"); }
+    else { num.textContent = "0%"; }
+  }
+
+  let modeTouched = false;
+
+  const topValuePlugin = {
+    id: "topValues",
+    afterDatasetsDraw(c) {
+      const ds = c.data.datasets[0];
+      const bars = c.getDatasetMeta(0).data;
+      const ctx = c.ctx;
+      ctx.save();
+      ctx.fillStyle = "#2e2326";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      bars.forEach((bar, i) => {
+        if (bar.width < 9) return;
+        if (bar.width < 17 && i % 2) return;
+        ctx.fillText(ds.data[i], bar.x, bar.y - 4);
+      });
+      ctx.restore();
+    }
+  };
+
+  function weekStart(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    const dt = new Date(y, m - 1, d, 12);
+    dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7));
+    return isoLocal(dt);
+  }
+
+  function renderChart() {
+    renderGauge();
+    const name = viewSelect.value;
+    const data = lifts
+      .filter(l => l.exercise === name)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    document.getElementById("stat-count").textContent = data.length;
+    document.getElementById("stat-best").textContent = data.length ? Math.max(...data.map(d => d.weight)) : "-";
+    document.getElementById("stat-latest").textContent = data.length ? data[data.length - 1].weight : "-";
+
+    setChange("last", data.length > 1 ? data[data.length - 2].weight : null, data.length ? data[data.length - 1].weight : null);
+    setChange("first", data.length > 1 ? data[0].weight : null, data.length ? data[data.length - 1].weight : null);
+
+    const box = document.querySelector(".chart-box");
+    const note = document.getElementById("chart-note");
+    const modeSel = document.getElementById("view-mode");
+    if (!modeTouched) modeSel.value = data.length > 12 ? "week" : "session";
+
+    chartEmpty.textContent = "Add your first lift to see a chart.";
+    chartEmpty.style.display = data.length ? "none" : "block";
+    box.style.display = data.length ? "block" : "none";
+    note.textContent = "";
+
+    if (chart) { chart.destroy(); chart = null; }
+    if (!data.length) return;
+    if (typeof Chart === "undefined") {
+      chartEmpty.textContent = "Chart could not load. Check your internet connection.";
+      chartEmpty.style.display = "block";
+      box.style.display = "none";
+      return;
+    }
+
+    // time range
+    const range = document.getElementById("view-range").value;
+    let view = data;
+    if (range !== "all") {
+      const cut = new Date();
+      cut.setHours(12, 0, 0, 0);
+      cut.setDate(cut.getDate() - Number(range));
+      const cutIso = isoLocal(cut);
+      view = data.filter(d => d.date >= cutIso);
+    }
+    if (!view.length) {
+      chartEmpty.textContent = "No lifts in this range.";
+      chartEmpty.style.display = "block";
+      box.style.display = "none";
+      return;
+    }
+
+    // one point per session, or the best lift of each week
+    let points;
+    if (modeSel.value === "week") {
+      const map = {};
+      view.forEach(d => { const k = weekStart(d.date); map[k] = Math.max(map[k] || 0, d.weight); });
+      points = Object.keys(map).sort().map(k => ({ weight: map[k], label: fmtDate(k).slice(0, 5), title: "Week of " + fmtDate(k) }));
+    } else {
+      points = view.map(d => ({ weight: d.weight, label: fmtDate(d.date).slice(0, 5), title: fmtDate(d.date) }));
+    }
+
+    const vals = points.map(x => x.weight);
+    const best = Math.max(...vals);
+    const lo = Math.min(...vals);
+    const colors = vals.map((v, i) =>
+      v === best ? "#d9a441" : i === 0 || v > vals[i - 1] ? "#5f9f72" : v === vals[i - 1] ? "#a9c9b2" : "#e39aa0");
+
+    // start the scale a bit below the lowest bar so the climb is easy to see
+    let ymin = 0;
+    if (vals.length >= 3 && best > lo) {
+      ymin = Math.max(0, Math.floor((lo - Math.max((best - lo) * 0.4, best * 0.1)) / 5) * 5);
+    }
+    note.textContent = "Green: up on the previous bar. Light red: down. Gold: personal best." +
+      (ymin > 0 ? " The scale starts at " + ymin + " kg so the changes are easier to see." : "");
+
+    if (document.getElementById("view-type").value === "bubble") {
+      drawBubbles(name, points, vals, colors, ymin);
+      return;
+    }
+
+    chart = new Chart(document.getElementById("chart"), {
+      type: "bar",
+      data: {
+        labels: points.map(x => x.label),
+        datasets: [{
+          label: name + " (kg)",
+          data: vals,
+          backgroundColor: colors,
+          borderRadius: 6,
+          maxBarThickness: 56
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 6 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: items => points[items[0].dataIndex].title,
+              label: c => {
+                const i = c.dataIndex;
+                let t = c.parsed.y + " kg";
+                if (i > 0) {
+                  const diff = Math.round((vals[i] - vals[i - 1]) * 100) / 100;
+                  t += " (" + (diff > 0 ? "+" : "") + diff + " kg vs previous)";
+                }
+                return t;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: "#7d6a6e", autoSkip: true, maxTicksLimit: 12, maxRotation: 0 }, grid: { display: false } },
+          y: { min: ymin, grace: "8%", ticks: { color: "#7d6a6e" }, grid: { color: "#f0d2d4" }, title: { display: true, text: "kg", color: "#7d6a6e" } }
+        }
+      },
+      plugins: [topValuePlugin]
+    });
+  }
+
+  const bubbleValuePlugin = {
+    id: "bubbleValues",
+    afterDatasetsDraw(c) {
+      const ds = c.data.datasets[0];
+      const els = c.getDatasetMeta(0).data;
+      const ctx = c.ctx;
+      ctx.save();
+      ctx.fillStyle = "#2e2326";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      els.forEach((el, i) => {
+        if (els.length > 50) return;
+        if (els.length > 26 && i % 2) return;
+        ctx.fillText(ds.data[i].y, el.x, el.y - ds.data[i].r - 4);
+      });
+      ctx.restore();
+    }
+  };
+
+  function drawBubbles(name, points, vals, colors, ymin) {
+    document.getElementById("chart-note").textContent =
+      "Higher up means heavier. A bigger bubble means a bigger jump on the one before. Gold: personal best. Light red: down." +
+      (ymin > 0 ? " The scale starts at " + ymin + " kg." : "");
+
+    let maxGain = 0;
+    vals.forEach((v, i) => { if (i > 0) maxGain = Math.max(maxGain, v - vals[i - 1]); });
+    const data = vals.map((v, i) => {
+      const gain = i > 0 ? v - vals[i - 1] : 0;
+      const r = i === 0 ? 9 : (gain > 0 && maxGain > 0 ? 8 + (gain / maxGain) * 14 : 6);
+      return { x: i, y: v, r: r };
+    });
+
+    const n = points.length;
+    const step = Math.max(1, Math.ceil(n / 10));
+    chart = new Chart(document.getElementById("chart"), {
+      type: "bubble",
+      data: {
+        datasets: [{
+          label: name + " (kg)",
+          data: data,
+          backgroundColor: colors.map(c => c + "e0"),
+          borderColor: "#ffffff",
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 16, right: 16 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: items => points[items[0].dataIndex].title,
+              label: c => {
+                const i = c.dataIndex;
+                let t = vals[i] + " kg";
+                if (i > 0) {
+                  const diff = Math.round((vals[i] - vals[i - 1]) * 100) / 100;
+                  t += " (" + (diff > 0 ? "+" : "") + diff + " kg vs previous)";
+                }
+                return t;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: "linear", min: -0.7, max: n - 0.3,
+            grid: { display: false },
+            ticks: { color: "#7d6a6e", maxRotation: 0, callback: v => (Number.isInteger(v) && points[v]) ? points[v].label : "" },
+            afterBuildTicks: axis => {
+              const t = [];
+              for (let i = 0; i < n; i += step) t.push({ value: i });
+              axis.ticks = t;
+            }
+          },
+          y: { min: ymin, grace: "12%", ticks: { color: "#7d6a6e" }, grid: { color: "#f0d2d4" }, title: { display: true, text: "kg", color: "#7d6a6e" } }
+        }
+      },
+      plugins: [bubbleValuePlugin]
+    });
+  }
+
+  function suggestGoal(best) {
+    return Math.ceil((best * 1.05) / 2.5) * 2.5;
+  }
+
+  function renderGauge() {
+    const name = viewSelect.value;
+    const data = lifts.filter(l => l.exercise === name);
+    const label = document.getElementById("gauge-label");
+    const note = document.getElementById("goal-note");
+    const goalInput = document.getElementById("goal-input");
+
+    if (gauge) { gauge.destroy(); gauge = null; }
+    if (!data.length) {
+      label.textContent = "-";
+      note.textContent = "Log a lift to start.";
+      goalInput.value = "";
+      return;
+    }
+
+    const best = Math.max(...data.map(d => d.weight));
+    const latest = [...data].sort((a, b) => a.date.localeCompare(b.date)).pop().weight;
+    const goal = goals[name];
+    const suggestion = suggestGoal(best);
+
+    if (!goal) {
+      goalInput.value = suggestion;
+      label.textContent = "0%";
+      note.textContent = "No goal set for " + name + " yet. Suggested next goal: " + suggestion + " kg (about 5% above your best). Press Set goal to use it or type your own.";
+    } else {
+      goalInput.value = goal;
+      const pct = Math.min(100, Math.round((best / goal) * 100));
+      label.textContent = pct + "%";
+      note.textContent = best >= goal
+        ? "Goal smashed! Best " + best + " kg, goal " + goal + " kg. Time to set a new one."
+        : "Best " + best + " kg, latest " + latest + " kg, goal " + goal + " kg. " + (Math.round((goal - best) * 100) / 100) + " kg to go.";
+    }
+
+    if (typeof Chart === "undefined") return;
+    const pctNum = goal ? Math.min(100, (best / goal) * 100) : 0;
+    gauge = new Chart(document.getElementById("gauge"), {
+      type: "doughnut",
+      data: {
+        datasets: [{
+          data: [pctNum, 100 - pctNum],
+          backgroundColor: [pctNum >= 100 ? "#c4575f" : "#5f9f72", "#f0d2d4"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        rotation: -90,
+        circumference: 180,
+        cutout: "72%",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { enabled: false } }
+      }
+    });
+  }
+
+  function renderHistory() {
+    if (!lifts.length) {
+      historyEl.innerHTML = `<div class="empty">Nothing logged yet.</div>`;
+      return;
+    }
+    const all = [...lifts].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+    const LIMIT = 10;
+    const sorted = showAllHistory ? all : all.slice(0, LIMIT);
+    const toggle = all.length > LIMIT
+      ? `<div style="text-align:center;margin-top:12px;"><button type="button" id="hist-toggle" class="ghost">${showAllHistory ? "Show fewer" : "Show all " + all.length}</button></div>`
+      : "";
+    historyEl.innerHTML = `
+      <table>
+        <thead><tr><th>Date</th><th>Exercise</th><th>Weight</th><th></th></tr></thead>
+        <tbody>
+          ${sorted.map(l => `
+            <tr>
+              <td>${fmtDate(l.date)}</td>
+              <td>${esc(l.exercise)}</td>
+              <td>${l.weight} kg</td>
+              <td><button class="del" data-id="${l.id}">Delete</button></td>
+            </tr>`).join("")}
+        </tbody>
+      </table>` + toggle;
+  }
+
+  // ---------- Overview charts ----------
+  const PALETTE = ["#5f9f72", "#c4575f", "#d9a441", "#5b8fc7", "#8c6bb1", "#e08a5b"];
+  let ovCharts = [];
+
+  const valuePlugin = {
+    id: "valueLabels",
+    afterDatasetsDraw(c) {
+      const ds = c.data.datasets[0];
+      if (!ds || !ds.labelSuffix) return;
+      const ctx = c.ctx;
+      ctx.save();
+      ctx.fillStyle = "#2e2326";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      c.getDatasetMeta(0).data.forEach((bar, i) => {
+        const v = ds.data[i];
+        const neg = v < 0;
+        ctx.textAlign = neg ? "right" : "left";
+        ctx.fillText((ds.labelPlus && v > 0 ? "+" : "") + v + ds.labelSuffix, bar.x + (neg ? -6 : 6), bar.y);
+      });
+      ctx.restore();
+    }
+  };
+
+  function hbar(id, labels, values, colors, suffix, plus) {
+    return new Chart(document.getElementById(id), {
+      type: "bar",
+      data: { labels: labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 6, maxBarThickness: 26, labelSuffix: suffix, labelPlus: plus }] },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { right: 52 } },
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: "#7d6a6e" }, grid: { color: "#f0d2d4" } },
+          y: { ticks: { color: "#2e2326" }, grid: { display: false } }
+        }
+      },
+      plugins: [valuePlugin]
+    });
+  }
+
+  function renderOverview() {
+    ovCharts.forEach(c => c.destroy());
+    ovCharts = [];
+    const names = exercises();
+    document.getElementById("ov-empty").style.display = names.length ? "none" : "block";
+    document.getElementById("ov-body").style.display = names.length ? "block" : "none";
+    if (!names.length || typeof Chart === "undefined") return;
+
+    const info = names.map(n => {
+      const rows = lifts.filter(l => l.exercise === n).sort((a, b) => a.date.localeCompare(b.date));
+      const first = rows[0].weight;
+      const latest = rows[rows.length - 1].weight;
+      return {
+        name: n, rows: rows, first: first,
+        best: Math.max(...rows.map(r => r.weight)),
+        pct: first ? Math.round(((latest - first) / first) * 1000) / 10 : 0
+      };
+    });
+
+    const h = Math.max(120, info.length * 42 + 50) + "px";
+    document.getElementById("pb-box").style.height = h;
+    document.getElementById("pct-box").style.height = h;
+
+    const byBest = [...info].sort((a, b) => b.best - a.best);
+    ovCharts.push(hbar("chart-pb", byBest.map(x => x.name), byBest.map(x => x.best), byBest.map(() => "#5f9f72"), " kg", false));
+
+    const byPct = [...info].sort((a, b) => b.pct - a.pct);
+    ovCharts.push(hbar("chart-pct", byPct.map(x => x.name), byPct.map(x => x.pct), byPct.map(x => x.pct >= 0 ? "#5f9f72" : "#c4575f"), "%", true));
+
+    const dates = [...new Set(lifts.map(l => l.date))].sort();
+    const datasets = info.map((x, i) => {
+      const map = {};
+      x.rows.forEach(r => { map[r.date] = Math.max(map[r.date] || 0, r.weight); });
+      const col = PALETTE[i % PALETTE.length];
+      return {
+        label: x.name,
+        data: dates.map(d => map[d] !== undefined ? Math.round((map[d] / x.first - 1) * 1000) / 10 : null),
+        borderColor: col, backgroundColor: col, spanGaps: true, tension: 0.25,
+        borderWidth: 2, pointRadius: dates.length > 30 ? 2 : 3
+      };
+    });
+    ovCharts.push(new Chart(document.getElementById("chart-multi"), {
+      type: "line",
+      data: { labels: dates.map(fmtDate), datasets: datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { position: "bottom", labels: { color: "#2e2326", boxWidth: 12 } },
+          tooltip: { callbacks: { label: c => c.dataset.label + ": " + (c.parsed.y > 0 ? "+" : "") + c.parsed.y + "%" } }
+        },
+        scales: {
+          x: { ticks: { color: "#7d6a6e", maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } },
+          y: { ticks: { color: "#7d6a6e", callback: v => v + "%" }, grid: { color: "#f0d2d4" } }
+        }
+      }
+    }));
+  }
+
+  // ---------- Training calendar ----------
+  function isoLocal(d) {
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  function renderCalendar() {
+    const heat = document.getElementById("heat");
+    const WEEKS = 26;
+    const counts = {};
+    lifts.forEach(l => { counts[l.date] = (counts[l.date] || 0) + 1; });
+
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+    const start = new Date(monday);
+    start.setDate(monday.getDate() - (WEEKS - 1) * 7);
+
+    heat.style.gridTemplateColumns = "repeat(" + WEEKS + ", 1fr)";
+    let html = "", days = 0, total = 0;
+    for (let i = 0; i < WEEKS * 7; i++) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const key = isoLocal(d);
+      const n = counts[key] || 0;
+      const future = d > today;
+      if (n) { days++; total += n; }
+      const cls = (n >= 3 ? "l3" : n === 2 ? "l2" : n === 1 ? "l1" : "") + (future ? " future" : "");
+      html += '<i class="' + cls + '" title="' + fmtDate(key) + ": " + n + (n === 1 ? " lift" : " lifts") + '"></i>';
+    }
+    heat.innerHTML = html;
+    document.getElementById("heat-note").textContent = days
+      ? days + " training days and " + total + " lifts in the last " + WEEKS + " weeks."
+      : "Your training days will light up here.";
+  }
+
+  // ---------- Demo data ----------
+  function makeDemo(months) {
+    const weeks = months === 1 ? 4 : 26;
+    let seed = 20261124;
+    const rand = () => {
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    // days: 0 = Monday ... 6 = Sunday
+    const plan = [
+      { name: "Dumbbell press",        start: 20, end: 34,   step: 1,   days: [0, 3] },
+      { name: "Shoulder press barbell", start: 25, end: 45,   step: 2.5, days: [0, 3] },
+      { name: "Barbell row",           start: 40, end: 72.5, step: 2.5, days: [1, 4] },
+      { name: "Heavy row pull",        start: 50, end: 85,   step: 2.5, days: [1, 4] },
+      { name: "Leg curls",             start: 30, end: 52,   step: 2.5, days: [2, 5] }
+    ];
+    const tau = 16, norm = 1 - Math.exp(-26 / tau);
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const start = new Date(today);
+    start.setDate(today.getDate() - weeks * 7 + 1);
+
+    const out = [];
+    let id = 1;
+    for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
+      const dow = (d.getDay() + 6) % 7;
+      const w = Math.round((d - start) / 86400000) / 7;
+      plan.forEach(ex => {
+        if (!ex.days.includes(dow)) return;
+        if (rand() < 0.1) return;                       // a missed session now and then
+        const f = (1 - Math.exp(-w / tau)) / norm;
+        let wt = ex.start + (ex.end - ex.start) * f;
+        wt *= 1 + (rand() - 0.5) * 0.04;                // normal day to day wobble
+        if (Math.floor(w) % 6 === 5) wt *= 0.92;        // an easier week every so often
+        wt = Math.max(ex.step, Math.round(wt / ex.step) * ex.step);
+        out.push({ id: id++, exercise: ex.name, weight: wt, date: isoLocal(d) });
+      });
+    }
+    const g = {};
+    plan.forEach(ex => {
+      const best = Math.max(...out.filter(l => l.exercise === ex.name).map(l => l.weight));
+      g[ex.name] = Math.ceil((best * 1.12) / ex.step) * ex.step;
+    });
+    return { lifts: out, goals: g };
+  }
+
+  function enterDemo(months) {
+    if (!demo) demo = { lifts: lifts, goals: goals };
+    const d = makeDemo(months);
+    lifts = d.lifts;
+    goals = d.goals;
+    render();
+    viewSelect.value = "Dumbbell press";
+    renderChart();
+    document.getElementById("demo-off").style.display = "inline-block";
+    const note = document.getElementById("demo-note");
+    note.textContent = "Demo mode: " + (months === 1 ? "1 month" : "6 months") + " of sample lifts. Your real data is safe, and nothing here is saved.";
+    note.style.color = "var(--danger)";
+    track("demo_viewed", { months: months });
+  }
+
+  function exitDemo() {
+    if (!demo) return;
+    lifts = demo.lifts;
+    goals = demo.goals;
+    demo = null;
+    render();
+    document.getElementById("demo-off").style.display = "none";
+    const note = document.getElementById("demo-note");
+    note.textContent = "Loads sample lifts so you can see how the charts look. Your own data is not touched.";
+    note.style.color = "var(--muted)";
+  }
+
+  document.getElementById("demo-1").addEventListener("click", () => enterDemo(1));
+  document.getElementById("demo-6").addEventListener("click", () => enterDemo(6));
+  document.getElementById("demo-off").addEventListener("click", exitDemo);
+
+  function fmtDate(iso) {
+    const [y, m, d] = String(iso).split("-");
+    return d + "/" + m + "/" + y;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // ---------- Events ----------
+  const msg = document.getElementById("msg");
+  function say(text, bad) {
+    msg.textContent = text;
+    msg.style.color = bad ? "var(--danger)" : "var(--accent)";
+  }
+
+  function addLift() {
+    if (demo) { say("Demo mode: press Back to my data to log real lifts.", true); return; }
+    const exercise = exerciseInput.value.trim();
+    const weight = parseFloat(weightInput.value);
+    if (!exercise) { say("Type an exercise name first.", true); return; }
+    if (isNaN(weight) || weight < 0) { say("Enter the weight in kg.", true); return; }
+    if (!dateInput.value) { say("Pick a date.", true); return; }
+    lifts.push({ id: Date.now(), exercise, weight, date: dateInput.value });
+    save(lifts);
+    exerciseInput.value = "";
+    weightInput.value = "";
+    render();
+    viewSelect.value = exercise;
+    renderChart();
+    say("Added " + exercise + " at " + weight + " kg.", false);
+    track("add_lift", { exercise_name: exercise });
+  }
+
+  document.getElementById("add-btn").addEventListener("click", addLift);
+  form.addEventListener("submit", e => { e.preventDefault(); addLift(); });
+  form.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); addLift(); }
+  });
+
+  document.getElementById("goal-btn").addEventListener("click", () => {
+    if (demo) { say("Demo mode: press Back to my data to set real goals.", true); return; }
+    const name = viewSelect.value;
+    const val = parseFloat(document.getElementById("goal-input").value);
+    if (!lifts.some(l => l.exercise === name)) { say("Log a lift first, then set a goal.", true); return; }
+    if (isNaN(val) || val <= 0) { say("Enter a goal weight in kg.", true); return; }
+    goals[name] = val;
+    saveGoals(goals);
+    renderGauge();
+    say("Goal for " + name + " set to " + val + " kg.", false);
+    track("set_goal", { exercise_name: name });
+  });
+
+  const typeSel = document.getElementById("view-type");
+  try { const t = localStorage.getItem("gym-dashboard-charttype"); if (t === "bar" || t === "bubble") typeSel.value = t; } catch (e) {}
+  typeSel.addEventListener("change", () => {
+    try { localStorage.setItem("gym-dashboard-charttype", typeSel.value); } catch (e) {}
+    renderChart();
+    track("chart_type", { type: typeSel.value });
+  });
+  document.getElementById("view-range").addEventListener("change", renderChart);
+  document.getElementById("view-mode").addEventListener("change", () => { modeTouched = true; renderChart(); });
+
+  viewSelect.addEventListener("change", () => {
+    renderChart();
+    track("view_exercise", { exercise_name: viewSelect.value });
+  });
+
+  historyEl.addEventListener("click", e => {
+    if (e.target.closest("#hist-toggle")) { showAllHistory = !showAllHistory; renderHistory(); return; }
+    const btn = e.target.closest(".del");
+    if (!btn) return;
+    if (demo) { say("Demo mode: sample data can't be edited.", true); return; }
+    lifts = lifts.filter(l => l.id !== Number(btn.dataset.id));
+    save(lifts);
+    render();
+  });
+
+  // ---------- Account wiring ----------
+  const acctCard = document.getElementById("account-card");
+  const acctOut = document.getElementById("acct-out");
+  const acctIn = document.getElementById("acct-in");
+  const acctMsg = document.getElementById("acct-msg");
+
+  function acctSay(text, bad) {
+    acctMsg.textContent = text;
+    acctMsg.style.color = bad ? "var(--danger)" : "var(--accent)";
+  }
+  function updateAccountUI() {
+    acctOut.style.display = user ? "none" : "block";
+    acctIn.style.display = user ? "block" : "none";
+    document.getElementById("acct-email").textContent = user ? user.email : "";
+  }
+  function friendly(err) {
+    const c = err && err.code;
+    if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found") return "Wrong email or password.";
+    if (c === "auth/email-already-in-use") return "That email already has an account. Try Sign in.";
+    if (c === "auth/weak-password") return "Password needs at least 6 characters.";
+    if (c === "auth/invalid-email") return "That email does not look right.";
+    if (c === "auth/network-request-failed") return "No connection. Try again.";
+    return (err && err.message) || "Something went wrong.";
+  }
+
+  if (CLOUD_ON) {
+    try {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      auth = firebase.auth();
+      db = firebase.firestore();
+    } catch (e) { auth = null; }
+  }
+
+  if (CLOUD_ON && auth) {
+    acctCard.style.display = "block";
+
+    document.getElementById("acct-signin").addEventListener("click", () => {
+      const email = document.getElementById("acct-email-in").value.trim();
+      const pass = document.getElementById("acct-pass").value;
+      if (!email || !pass) { acctSay("Enter your email and password.", true); return; }
+      auth.signInWithEmailAndPassword(email, pass)
+        .then(() => { acctSay("", false); track("login"); })
+        .catch(e => acctSay(friendly(e), true));
+    });
+    document.getElementById("acct-signup").addEventListener("click", () => {
+      const email = document.getElementById("acct-email-in").value.trim();
+      const pass = document.getElementById("acct-pass").value;
+      if (!email || !pass) { acctSay("Enter an email and a password.", true); return; }
+      auth.createUserWithEmailAndPassword(email, pass)
+        .then(() => { acctSay("", false); track("sign_up"); })
+        .catch(e => acctSay(friendly(e), true));
+    });
+    document.getElementById("acct-signout").addEventListener("click", () => auth.signOut());
+
+    auth.onAuthStateChanged(u => {
+      user = u;
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+      if (u) {
+        const ref = db.collection("users").doc(u.uid);
+        let checkedMigration = false;
+        unsubscribe = ref.onSnapshot(snap => {
+          const d = snap.exists ? snap.data() : {};
+          if (!checkedMigration && !snap.metadata.fromCache) {
+            checkedMigration = true;
+            const localLifts = load();
+            const cloudEmpty = !(d.lifts && d.lifts.length);
+            if (cloudEmpty && localLifts.length) {
+              // first sign in: bring this device's lifts into the new account
+              const mg = Object.assign({}, loadGoals(), d.goals || {});
+              ref.set({ lifts: localLifts, goals: mg }, { merge: true });
+              if (demo) { demo.lifts = localLifts; demo.goals = mg; }
+              else { lifts = localLifts; goals = mg; render(); }
+              return;
+            }
+          }
+          if (demo) { demo.lifts = d.lifts || []; demo.goals = d.goals || {}; return; }
+          lifts = d.lifts || [];
+          goals = d.goals || {};
+          render();
+        }, err => say("Account error: " + err.message, true));
+      } else if (demo) {
+        demo.lifts = load();
+        demo.goals = loadGoals();
+      } else {
+        lifts = load();
+        goals = loadGoals();
+        render();
+      }
+      updateAccountUI();
+    });
+  }
+
+  // ---------- Quick break game ----------
+  (function () {
+    const GBEST = "gym-dashboard-game-best";
+    const grid = document.getElementById("g-grid");
+    const scoreEl = document.getElementById("g-score");
+    const timeEl = document.getElementById("g-time");
+    const bestEl = document.getElementById("g-best");
+    const startBtn = document.getElementById("g-start");
+    const gmsg = document.getElementById("g-msg");
+    const cells = [];
+    let score = 0, time = 20, active = -1, running = false, clock = null, hideTimer = null;
+    let best = 0;
+    try { best = parseInt(localStorage.getItem(GBEST), 10) || 0; } catch (e) {}
+    bestEl.textContent = best;
+
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "hole";
+      b.setAttribute("aria-label", "Hole " + (i + 1));
+      b.addEventListener("click", () => hit(i));
+      grid.appendChild(b);
+      cells.push(b);
+    }
+
+    function clearActive() {
+      if (active >= 0) { cells[active].classList.remove("on"); cells[active].textContent = ""; }
+      active = -1;
+    }
+    function showDragon() {
+      clearActive();
+      let i;
+      do { i = Math.floor(Math.random() * 9); } while (i === active);
+      active = i;
+      cells[i].classList.add("on");
+      cells[i].textContent = "\uD83D\uDC09";
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => { if (running) showDragon(); }, Math.max(450, 900 - score * 12));
+    }
+    function hit(i) {
+      if (!running || i !== active) return;
+      score++;
+      scoreEl.textContent = score;
+      showDragon();
+    }
+    function end() {
+      running = false;
+      clearInterval(clock);
+      clearTimeout(hideTimer);
+      clearActive();
+      startBtn.disabled = false;
+      startBtn.textContent = "Play again";
+      let text = "Time! You tapped " + score + (score === 1 ? " dragon." : " dragons.");
+      if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+        try { localStorage.setItem(GBEST, String(best)); } catch (e) {}
+        text += " New best!";
+      }
+      gmsg.textContent = text;
+      track("game_played", { score: score });
+    }
+    startBtn.addEventListener("click", () => {
+      if (running) return;
+      score = 0; time = 20; running = true;
+      scoreEl.textContent = 0;
+      timeEl.textContent = time;
+      startBtn.disabled = true;
+      gmsg.textContent = "Go!";
+      showDragon();
+      clock = setInterval(() => {
+        time--;
+        timeEl.textContent = time;
+        if (time <= 0) end();
+      }, 1000);
+    });
+  })();
+
+  render();
+</script>
+</body>
+</html>
